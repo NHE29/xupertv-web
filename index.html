@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>XuperTV - prueba</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff;
+               font-family: sans-serif; overflow: hidden; }
+  video { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000; }
+  #info { position: fixed; top: 4vh; left: 4vw; font-size: 2.4vw; line-height: 1.4;
+          background: rgba(0,0,0,.65); padding: 1.2vw 2vw; border-radius: 1vw;
+          transition: opacity .4s; }
+  #info small { font-size: 1.6vw; color: #bbb; }
+</style>
+</head>
+<body>
+<video id="video" autoplay muted playsinline></video>
+
+<div id="info">
+  <b>XuperTV · prueba</b> — <span id="version">versión 1</span><br>
+  Canal: Prueba (Big Buck Bunny)<br>
+  <span id="estado">Cargando canal…</span><br>
+  <small>OK: activar sonido / pausar · cualquier tecla: mostrar este cuadro</small>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+  // El único canal de la prueba (stream HLS público de pruebas)
+  var CANAL = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8";
+
+  var video = document.getElementById("video");
+  var estado = document.getElementById("estado");
+  var info = document.getElementById("info");
+
+  function poner(texto) { estado.textContent = texto; }
+
+  if (window.Hls && Hls.isSupported()) {
+    var hls = new Hls();
+    hls.loadSource(CANAL);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, function () { video.play(); });
+    hls.on(Hls.Events.ERROR, function (e, d) {
+      if (d.fatal) poner("Error en el canal: " + d.type + " / " + d.details);
+    });
+  } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = CANAL;
+  } else {
+    poner("Este equipo no puede reproducir HLS");
+  }
+
+  video.addEventListener("playing", function () { poner("Reproduciendo ✔ (sin sonido: pulsa OK)"); });
+  video.addEventListener("waiting", function () { poner("Cargando…"); });
+
+  // Oculta el cuadro a los 8 segundos
+  var timer;
+  function mostrarInfo() {
+    info.style.opacity = 1;
+    clearTimeout(timer);
+    timer = setTimeout(function () { info.style.opacity = 0; }, 8000);
+  }
+  mostrarInfo();
+
+  // Control remoto: OK (Enter) = sonido / pausa
+  document.addEventListener("keydown", function (e) {
+    mostrarInfo();
+    if (e.keyCode === 13) {
+      if (video.muted) { video.muted = false; video.play(); poner("Reproduciendo con sonido ✔"); }
+      else if (video.paused) { video.play(); }
+      else { video.pause(); poner("En pausa"); }
+    }
+  });
+</script>
+</body>
+</html>
